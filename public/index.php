@@ -89,7 +89,7 @@ $wssUrl = $host . ':' . $port;
 
                     <h5 class="text-center">How does it work?</h5>
                     <p>The code snippet you can copy after you click "Start logging" above sends a request to the
-                        https://stdout.online/log endpoint. The web server server passes it to a WebSocket server which
+                        https://stdout.online/log endpoint. The web server passes it to a WebSocket server which
                         your browser is connected to. That means you can use stdout.online with any programming language
                         capable of making HTTPS or even just plain TCP* connections.
                         The maximum number of logged messages is 1000. After reaching this limit the oldest messages
