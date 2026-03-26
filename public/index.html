@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <link rel="apple-touch-icon" sizes="57x57" href="/apple-icon-57x57.png">
+    <link rel="apple-touch-icon" sizes="60x60" href="/apple-icon-60x60.png">
+    <link rel="apple-touch-icon" sizes="72x72" href="/apple-icon-72x72.png">
+    <link rel="apple-touch-icon" sizes="76x76" href="/apple-icon-76x76.png">
+    <link rel="apple-touch-icon" sizes="114x114" href="/apple-icon-114x114.png">
+    <link rel="apple-touch-icon" sizes="120x120" href="/apple-icon-120x120.png">
+    <link rel="apple-touch-icon" sizes="144x144" href="/apple-icon-144x144.png">
+    <link rel="apple-touch-icon" sizes="152x152" href="/apple-icon-152x152.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-icon-180x180.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/android-icon-192x192.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="msapplication-TileColor" content="#ffffff">
+    <meta name="msapplication-TileImage" content="/ms-icon-144x144.png">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css"
+          integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw1T" crossorigin="anonymous">
+    <link rel="stylesheet" href="/styles.css">
+
+    <title>stdout.online</title>
+</head>
+<body>
+<div class="welcome">
+    <header class="heroHeader container-fluid">
+        <div class="heroHeaderInner">
+            <h4 class="headerFlex">
+                <span class="brandWordmark">stdout.online</span>
+                <span class="marginLeftAuto">
+                    <a href="#" class="themeToggleLink">Dark mode</a>
+                </span>
+            </h4>
+        </div>
+    </header>
+
+    <main class="container welcomeMain">
+        <noscript>
+            <div class="hideOnJs row justify-content-center">
+                <div class="card cardDarkNarrow">
+                    <div class="card-body">
+                        <h4 class="jumbotron text-danger">This website needs javascript.</h4>
+                    </div>
+                </div>
+            </div>
+        </noscript>
+
+        <div class="row justify-content-center">
+            <div class="sessionSetup card cardDarkNarrow">
+                <div class="card-body">
+                    <h5 class="sectionTitle">Start a logging session</h5>
+                    <label for="sessionId">Your session id</label>
+                    <div class="input-group mb-3">
+                        <input type="text" class="sessionIdInput form-control" id="sessionId">
+                        <div class="input-group-append">
+                            <button class="btn btn-primary" id="startLogging" type="button">Start logging</button>
+                        </div>
+                    </div>
+                    <button type="button" class="lastSessionIdLink hide">Use my last session id: <span class="lastSessionId"></span></button>
+                </div>
+            </div>
+        </div>
+
+        <div class="row justify-content-center">
+            <div class="card cardDarkNarrow explanation">
+                <div class="card-body">
+                    <h5 class="text-center">What's this?</h5>
+                    <p>This website provides a way to send arbitrary text to the browser from any program with zero setup.</p>
+                    <hr/>
+
+                    <h5 class="text-center">How do I use it?</h5>
+                    <p>Click on the "Start logging" button above, open "Get code snippet", copy a snippet, and run it anywhere in your program. The output will show up in your browser.</p>
+                    <hr/>
+
+                    <h5 class="text-center">How does it work?</h5>
+                    <p>The snippet you can open from "Get code snippet" sends a request to the configured <code>/log</code> endpoint. Your browser stays connected to the logging server over WebSocket and only receives messages for the current session id. The maximum number of logged messages is 1000. After reaching this limit the oldest messages will be deleted as new messages arrive. If you want to keep a message, you can pin it. Refreshing the page will clear all messages with no way to recover them.</p>
+                    <hr/>
+
+                    <h5 class="text-center">Is it safe?</h5>
+                    <p>No. You should not use it for any sensitive data for two reasons:</p>
+                    <ul>
+                        <li>Anyone who guesses your session id can see your log output and you won't know about it.</li>
+                        <li>Any data you send to the logging server may end up in logs and memory dumps. Having said that, nothing is intentionally stored on the server.</li>
+                    </ul>
+                    <hr/>
+
+                    <h5 class="text-center">y tho</h5>
+                    <p>This is the kind of tool which I "shouldn't" need, but nevertheless over the years I found myself in situations where it would have been a godsend. On multiple occasions I urgently needed to debug something but I didn't have a quick way to output stuff - maybe I didn't have ssh access, maybe the script ran in the background and the output was redirected to /dev/null, maybe logging was not injected in the class I was looking at... In each case it probably only took a few minutes to find a workaround, but that was valuable time I would have preferred to spend actually debugging. What I needed was to be able to just paste a one-liner literally anywhere in the code to output any value I wanted. So I decided to write an app that allows me to do just that.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<div class="theLog hide">
+    <header class="topNavbar container-fluid">
+        <div class="page-header">
+            <h5 class="headerFlex">
+                <span>
+                    <span class="brandWordmark">stdout.online</span>
+                    <span class="badge badge-success hide connectionSuccess">Connected</span>
+                    <span class="badge badge-warning connectionPending">Connecting...</span>
+                    <span class="badge badge-info sessionIdBadge"></span>
+                </span>
+                <span class="marginLeftAuto logTopActions">
+                    <a href="#" class="getCodeLink">Get code snippet</a>
+                    <a href="#" class="clearLogLink">Clear all</a>
+                    <a href="#" class="freezeLogLink">Freeze</a>
+                    <a href="#" class="themeToggleLink">Dark mode</a>
+                </span>
+            </h5>
+        </div>
+    </header>
+
+    <div class="pinnedItems"></div>
+
+    <hr/>
+
+    <div class="codeSnippetsWrapper container-fluid">
+        <div class="card">
+                <div class="card-header">
+                <div class="flexbox">
+                    <p class="codeSnippetsExplanation">Choose your programming language and use a short standard-library-only snippet to send log messages to this window.</p>
+                    <a href="#" class="codeSnippetsCloseLink">Close</a>
+                </div>
+                <ul class="nav nav-pills" id="pills-tab" role="tablist">
+                    <li class="nav-item">
+                        <a class="nav-link active" id="tab-php" data-toggle="pill" href="#pills-php" role="tab" aria-controls="pills-php" aria-selected="true">PHP 5.4+</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" id="tab-python" data-toggle="pill" href="#pills-python" role="tab" aria-controls="pills-python" aria-selected="false">Python 3</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" id="tab-ruby" data-toggle="pill" href="#pills-ruby" role="tab" aria-controls="pills-ruby" aria-selected="false">Ruby</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" id="tab-jsts" data-toggle="pill" href="#pills-jsts" role="tab" aria-controls="pills-jsts" aria-selected="false">JavaScript / TypeScript</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" id="tab-java" data-toggle="pill" href="#pills-java" role="tab" aria-controls="pills-java" aria-selected="false">Java 11+</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" id="tab-go" data-toggle="pill" href="#pills-go" role="tab" aria-controls="pills-go" aria-selected="false">Go</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" id="tab-csharp" data-toggle="pill" href="#pills-csharp" role="tab" aria-controls="pills-csharp" aria-selected="false">C#</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" id="tab-other" data-toggle="pill" href="#pills-other" role="tab" aria-controls="pills-other" aria-selected="false">Other</a>
+                    </li>
+                </ul>
+            </div>
+            <div class="card-body">
+                <div class="tab-content" id="pills-tabContent">
+                    <div class="tab-pane fade show active" id="pills-php" role="tabpanel" aria-labelledby="tab-php">
+                        <pre class="codeToCopy">
+function stdout_online($m){file_get_contents('{%%ingestUrl%%}',false,stream_context_create(['http'=>['method'=>'POST','header'=>"Content-Type: application/json\r\n",'content'=>json_encode(['s'=>'{%%sessionId%%}','m'=>$m])]]));}
+stdout_online('Your message goes here');</pre>
+                        <a href="#" class="copyCodeLink">Copy code snippet</a>
+                        <span class="badge badge-success copyCodeSuccess" style="display:none;">Copied!</span>
+                    </div>
+                    <div class="tab-pane fade" id="pills-python" role="tabpanel" aria-labelledby="tab-python">
+                        <pre class="codeToCopy">
+import json, urllib.request; stdout_online=lambda m: urllib.request.urlopen(urllib.request.Request('{%%ingestUrl%%}', data=json.dumps({'s':'{%%sessionId%%}','m':m}).encode(), headers={'Content-Type':'application/json'}))
+stdout_online("Your message goes here")</pre>
+                        <a href="#" class="copyCodeLink">Copy code snippet</a>
+                        <span class="badge badge-success copyCodeSuccess" style="display:none;">Copied!</span>
+                    </div>
+                    <div class="tab-pane fade" id="pills-ruby" role="tabpanel" aria-labelledby="tab-ruby">
+                        <pre class="codeToCopy">
+require 'net/http';require 'json';stdout_online=->(m){Net::HTTP.post(URI('{%%ingestUrl%%}'),{'s'=>'{%%sessionId%%}','m'=>m}.to_json,'Content-Type'=>'application/json')}
+stdout_online.call('Your message goes here')</pre>
+                        <a href="#" class="copyCodeLink">Copy code snippet</a>
+                        <span class="badge badge-success copyCodeSuccess" style="display:none;">Copied!</span>
+                    </div>
+                    <div class="tab-pane fade" id="pills-jsts" role="tabpanel" aria-labelledby="tab-jsts">
+                        <pre class="codeToCopy">
+const stdoutOnline=m=>fetch('{%%ingestUrl%%}',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({s:'{%%sessionId%%}',m})});
+stdoutOnline('Your message goes here');</pre>
+                        <a href="#" class="copyCodeLink">Copy code snippet</a>
+                        <span class="badge badge-success copyCodeSuccess" style="display:none;">Copied!</span>
+                    </div>
+                    <div class="tab-pane fade" id="pills-java" role="tabpanel" aria-labelledby="tab-java">
+                        <p class="snippetNote">Paste inside a method or block.</p>
+                        <pre class="codeToCopy">
+java.util.function.Consumer&lt;String&gt; stdoutOnline=m-&gt;java.net.http.HttpClient.newHttpClient().sendAsync(java.net.http.HttpRequest.newBuilder(java.net.URI.create("{%%ingestUrl%%}")).header("Content-Type","application/json").POST(java.net.http.HttpRequest.BodyPublishers.ofString("{\"s\":\"{%%sessionId%%}\",\"m\":\""+m.replace("\\","\\\\").replace("\"","\\\"")+"\"}")).build(),java.net.http.HttpResponse.BodyHandlers.discarding()).join();
+stdoutOnline.accept("Your message goes here");</pre>
+                        <a href="#" class="copyCodeLink">Copy code snippet</a>
+                        <span class="badge badge-success copyCodeSuccess" style="display:none;">Copied!</span>
+                    </div>
+                    <div class="tab-pane fade" id="pills-go" role="tabpanel" aria-labelledby="tab-go">
+                        <p class="snippetNote">Requires imports: <code>bytes</code>, <code>encoding/json</code>, <code>net/http</code>.</p>
+                        <pre class="codeToCopy">
+stdoutOnline:=func(m string){b,_:=json.Marshal(map[string]string{"s":"{%%sessionId%%}","m":m});http.Post("{%%ingestUrl%%}","application/json",bytes.NewReader(b))}
+stdoutOnline("Your message goes here")</pre>
+                        <a href="#" class="copyCodeLink">Copy code snippet</a>
+                        <span class="badge badge-success copyCodeSuccess" style="display:none;">Copied!</span>
+                    </div>
+                    <div class="tab-pane fade" id="pills-csharp" role="tabpanel" aria-labelledby="tab-csharp">
+                        <pre class="codeToCopy">
+System.Func&lt;string,System.Net.HttpStatusCode&gt; stdoutOnline=m=&gt;new System.Net.Http.HttpClient().PostAsync("{%%ingestUrl%%}",new System.Net.Http.StringContent(System.Text.Json.JsonSerializer.Serialize(new{s="{%%sessionId%%}",m}),System.Text.Encoding.UTF8,"application/json")).GetAwaiter().GetResult().StatusCode;
+stdoutOnline("Your message goes here");</pre>
+                        <a href="#" class="copyCodeLink">Copy code snippet</a>
+                        <span class="badge badge-success copyCodeSuccess" style="display:none;">Copied!</span>
+                    </div>
+                    <div class="tab-pane fade" id="pills-other" role="tabpanel" aria-labelledby="tab-other">
+                        <pre class="codeToCopy">
+curl -X POST '{%%ingestUrl%%}' -H 'Content-Type: application/json' \
+  -d '{"s":"{%%sessionId%%}","m":"Your message goes here"}'</pre>
+                        <a href="#" class="copyCodeLink">Copy code snippet</a>
+                        <span class="badge badge-success copyCodeSuccess" style="display:none;">Copied!</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="logItemContainer container-fluid removableItem originalItem toClone hide">
+        <div class="card text-white bg-dark mb-3">
+            <div class="logItemCardHeader card-header">
+                <div class="float-left timestampWrapper">
+                    <div class="pinAsteriskWrapper"><span class="pinAsterisk hide">*</span></div>
+                    <span class="timestamp"></span>
+                </div>
+                <div class="float-right logItemCounter"></div>
+                <div class="float-right logItemLinks">
+                    <a href="#" class="logItemPinLink">Pin</a>
+                    <a href="#" class="logItemHighlightLink">Highlight</a>
+                    <a href="#" class="logItemCollapseLink">Collapse</a>
+                    <a href="#" class="logItemRemoveLink">Remove</a>
+                </div>
+            </div>
+            <div class="logItemCardBody card-body">
+                <pre class="logItem card-text"></pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="freezeItem container-fluid removableItem toClone hide">
+        <div class="card text-white bg-dark mb-3">
+            <div class="logItemCardHeader card-header">
+                <div class="float-left timestampWrapper">
+                    <div class="pinAsteriskWrapper"></div>
+                    <span class="timestamp"></span>
+                </div>
+                <div class="float-right freezeItemLinks hide">
+                    <a href="#" class="logItemRemoveLink">Remove</a>
+                </div>
+            </div>
+            <div class="logItemCardBody card-body">
+                <pre class="logItem card-text"><span class="freezeText">Log frozen. All new messages are ignored.</span> Discarded messages: <span class="freezeDiscardedMessages">0</span>. <span class="unfreezeText"></span></pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/config.js"></script>
+<script src="https://code.jquery.com/jquery-3.4.1.min.js"
+        integrity="sha256-CSXorXvZcTkaix6Yvo6HppcZGetbYMGWSFlBw8HfCJo=" crossorigin="anonymous"></script>
+<script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.min.js"
+        integrity="sha384-JjSmVgyd0p3pXB1rRibZUAYoIIy6OrQ6VrjIEaFf/nJGzIxFDsf4x0xIM+B07jRM"
+        crossorigin="anonymous"></script>
+<script src="/scripts.js"></script>
+
+</body>
+</html>
