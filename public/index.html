@@ -20,8 +20,8 @@
     <meta name="msapplication-TileColor" content="#ffffff">
     <meta name="msapplication-TileImage" content="/ms-icon-144x144.png">
     <meta name="theme-color" content="#ffffff">
-    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css"
-          integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw1T" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
+          integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
     <link rel="stylesheet" href="/styles.css">
 
     <title>stdout.online</title>
@@ -44,7 +44,7 @@
             <div class="hideOnJs row justify-content-center">
                 <div class="card cardDarkNarrow">
                     <div class="card-body">
-                        <h4 class="jumbotron text-danger">This website needs javascript.</h4>
+                        <h4 class="text-danger">This website needs javascript.</h4>
                     </div>
                 </div>
             </div>
@@ -57,9 +57,7 @@
                     <label for="sessionId">Your session id</label>
                     <div class="input-group mb-3">
                         <input type="text" class="sessionIdInput form-control" id="sessionId">
-                        <div class="input-group-append">
-                            <button class="btn btn-primary" id="startLogging" type="button">Start logging</button>
-                        </div>
+                        <button class="btn btn-primary" id="startLogging" type="button">Start logging</button>
                     </div>
                     <button type="button" class="lastSessionIdLink hide">Use my last session id: <span class="lastSessionId"></span></button>
                 </div>
@@ -130,28 +128,28 @@
                 </div>
                 <ul class="nav nav-pills" id="pills-tab" role="tablist">
                     <li class="nav-item">
-                        <a class="nav-link active" id="tab-php" data-toggle="pill" href="#pills-php" role="tab" aria-controls="pills-php" aria-selected="true">PHP 5.4+</a>
+                        <a class="nav-link active" id="tab-php" href="#pills-php" role="tab" aria-controls="pills-php" aria-selected="true">PHP 5.4+</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" id="tab-python" data-toggle="pill" href="#pills-python" role="tab" aria-controls="pills-python" aria-selected="false">Python 3</a>
+                        <a class="nav-link" id="tab-python" href="#pills-python" role="tab" aria-controls="pills-python" aria-selected="false" tabindex="-1">Python 3</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" id="tab-ruby" data-toggle="pill" href="#pills-ruby" role="tab" aria-controls="pills-ruby" aria-selected="false">Ruby</a>
+                        <a class="nav-link" id="tab-ruby" href="#pills-ruby" role="tab" aria-controls="pills-ruby" aria-selected="false" tabindex="-1">Ruby</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" id="tab-jsts" data-toggle="pill" href="#pills-jsts" role="tab" aria-controls="pills-jsts" aria-selected="false">JavaScript / TypeScript</a>
+                        <a class="nav-link" id="tab-jsts" href="#pills-jsts" role="tab" aria-controls="pills-jsts" aria-selected="false" tabindex="-1">JavaScript / TypeScript</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" id="tab-java" data-toggle="pill" href="#pills-java" role="tab" aria-controls="pills-java" aria-selected="false">Java 11+</a>
+                        <a class="nav-link" id="tab-java" href="#pills-java" role="tab" aria-controls="pills-java" aria-selected="false" tabindex="-1">Java 11+</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" id="tab-go" data-toggle="pill" href="#pills-go" role="tab" aria-controls="pills-go" aria-selected="false">Go</a>
+                        <a class="nav-link" id="tab-go" href="#pills-go" role="tab" aria-controls="pills-go" aria-selected="false" tabindex="-1">Go</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" id="tab-csharp" data-toggle="pill" href="#pills-csharp" role="tab" aria-controls="pills-csharp" aria-selected="false">C#</a>
+                        <a class="nav-link" id="tab-csharp" href="#pills-csharp" role="tab" aria-controls="pills-csharp" aria-selected="false" tabindex="-1">C#</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" id="tab-other" data-toggle="pill" href="#pills-other" role="tab" aria-controls="pills-other" aria-selected="false">Other</a>
+                        <a class="nav-link" id="tab-other" href="#pills-other" role="tab" aria-controls="pills-other" aria-selected="false" tabindex="-1">Other</a>
                     </li>
                 </ul>
             </div>
@@ -159,61 +157,66 @@
                 <div class="tab-content" id="pills-tabContent">
                     <div class="tab-pane fade show active" id="pills-php" role="tabpanel" aria-labelledby="tab-php">
                         <pre class="codeToCopy">
-function stdout_online($m){file_get_contents('{%%ingestUrl%%}',false,stream_context_create(['http'=>['method'=>'POST','header'=>"Content-Type: application/json\r\n",'content'=>json_encode(['s'=>'{%%sessionId%%}','m'=>$m])]]));}
+function stdout_online($m){file_get_contents({%%ingestUrl%%},false,stream_context_create(['http'=>['method'=>'POST','header'=>"Content-Type: application/json\r\n",'content'=>json_encode(['s'=>{%%sessionId%%},'m'=>$m])]]));}
 stdout_online('Your message goes here');</pre>
                         <a href="#" class="copyCodeLink">Copy code snippet</a>
-                        <span class="badge badge-success copyCodeSuccess" style="display:none;">Copied!</span>
+                        <span class="badge badge-success copyCodeSuccess" hidden>Copied!</span>
                     </div>
                     <div class="tab-pane fade" id="pills-python" role="tabpanel" aria-labelledby="tab-python">
                         <pre class="codeToCopy">
-import json, urllib.request; stdout_online=lambda m: urllib.request.urlopen(urllib.request.Request('{%%ingestUrl%%}', data=json.dumps({'s':'{%%sessionId%%}','m':m}).encode(), headers={'Content-Type':'application/json'}))
+import json, urllib.request; stdout_online=lambda m: urllib.request.urlopen(urllib.request.Request({%%ingestUrl%%}, data=json.dumps({'s':{%%sessionId%%},'m':m}).encode(), headers={'Content-Type':'application/json'}))
 stdout_online("Your message goes here")</pre>
                         <a href="#" class="copyCodeLink">Copy code snippet</a>
-                        <span class="badge badge-success copyCodeSuccess" style="display:none;">Copied!</span>
+                        <span class="badge badge-success copyCodeSuccess" hidden>Copied!</span>
                     </div>
                     <div class="tab-pane fade" id="pills-ruby" role="tabpanel" aria-labelledby="tab-ruby">
                         <pre class="codeToCopy">
-require 'net/http';require 'json';stdout_online=->(m){Net::HTTP.post(URI('{%%ingestUrl%%}'),{'s'=>'{%%sessionId%%}','m'=>m}.to_json,'Content-Type'=>'application/json')}
+require 'net/http';require 'json';stdout_online=->(m){Net::HTTP.post(URI({%%ingestUrl%%}),{'s'=>{%%sessionId%%},'m'=>m}.to_json,'Content-Type'=>'application/json')}
 stdout_online.call('Your message goes here')</pre>
                         <a href="#" class="copyCodeLink">Copy code snippet</a>
-                        <span class="badge badge-success copyCodeSuccess" style="display:none;">Copied!</span>
+                        <span class="badge badge-success copyCodeSuccess" hidden>Copied!</span>
                     </div>
                     <div class="tab-pane fade" id="pills-jsts" role="tabpanel" aria-labelledby="tab-jsts">
                         <pre class="codeToCopy">
-const stdoutOnline=m=>fetch('{%%ingestUrl%%}',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({s:'{%%sessionId%%}',m})});
+const stdoutOnline=m=>fetch({%%ingestUrl%%},{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({s:{%%sessionId%%},m})});
 stdoutOnline('Your message goes here');</pre>
                         <a href="#" class="copyCodeLink">Copy code snippet</a>
-                        <span class="badge badge-success copyCodeSuccess" style="display:none;">Copied!</span>
+                        <span class="badge badge-success copyCodeSuccess" hidden>Copied!</span>
                     </div>
                     <div class="tab-pane fade" id="pills-java" role="tabpanel" aria-labelledby="tab-java">
                         <p class="snippetNote">Paste inside a method or block.</p>
                         <pre class="codeToCopy">
-java.util.function.Consumer&lt;String&gt; stdoutOnline=m-&gt;java.net.http.HttpClient.newHttpClient().sendAsync(java.net.http.HttpRequest.newBuilder(java.net.URI.create("{%%ingestUrl%%}")).header("Content-Type","application/json").POST(java.net.http.HttpRequest.BodyPublishers.ofString("{\"s\":\"{%%sessionId%%}\",\"m\":\""+m.replace("\\","\\\\").replace("\"","\\\"")+"\"}")).build(),java.net.http.HttpResponse.BodyHandlers.discarding()).join();
+java.util.function.Consumer&lt;String&gt; stdoutOnline=m-&gt;{
+    String escaped=m.replace("\\","\\\\").replace("\"","\\\"");
+    escaped=java.util.regex.Pattern.compile("[\\x00-\\x1f]").matcher(escaped)
+        .replaceAll(match-&gt;java.util.regex.Matcher.quoteReplacement(String.format("\\u%04x",(int)match.group().charAt(0))));
+    java.net.http.HttpClient.newHttpClient().sendAsync(java.net.http.HttpRequest.newBuilder(java.net.URI.create({%%ingestUrl%%})).header("Content-Type","application/json").POST(java.net.http.HttpRequest.BodyPublishers.ofString({%%javaBodyPrefix%%}+escaped+"\"}")).build(),java.net.http.HttpResponse.BodyHandlers.discarding()).join();
+};
 stdoutOnline.accept("Your message goes here");</pre>
                         <a href="#" class="copyCodeLink">Copy code snippet</a>
-                        <span class="badge badge-success copyCodeSuccess" style="display:none;">Copied!</span>
+                        <span class="badge badge-success copyCodeSuccess" hidden>Copied!</span>
                     </div>
                     <div class="tab-pane fade" id="pills-go" role="tabpanel" aria-labelledby="tab-go">
                         <p class="snippetNote">Requires imports: <code>bytes</code>, <code>encoding/json</code>, <code>net/http</code>.</p>
                         <pre class="codeToCopy">
-stdoutOnline:=func(m string){b,_:=json.Marshal(map[string]string{"s":"{%%sessionId%%}","m":m});http.Post("{%%ingestUrl%%}","application/json",bytes.NewReader(b))}
+stdoutOnline:=func(m string){b,_:=json.Marshal(map[string]string{"s":{%%sessionId%%},"m":m});http.Post({%%ingestUrl%%},"application/json",bytes.NewReader(b))}
 stdoutOnline("Your message goes here")</pre>
                         <a href="#" class="copyCodeLink">Copy code snippet</a>
-                        <span class="badge badge-success copyCodeSuccess" style="display:none;">Copied!</span>
+                        <span class="badge badge-success copyCodeSuccess" hidden>Copied!</span>
                     </div>
                     <div class="tab-pane fade" id="pills-csharp" role="tabpanel" aria-labelledby="tab-csharp">
                         <pre class="codeToCopy">
-System.Func&lt;string,System.Net.HttpStatusCode&gt; stdoutOnline=m=&gt;new System.Net.Http.HttpClient().PostAsync("{%%ingestUrl%%}",new System.Net.Http.StringContent(System.Text.Json.JsonSerializer.Serialize(new{s="{%%sessionId%%}",m}),System.Text.Encoding.UTF8,"application/json")).GetAwaiter().GetResult().StatusCode;
+System.Func&lt;string,System.Net.HttpStatusCode&gt; stdoutOnline=m=&gt;new System.Net.Http.HttpClient().PostAsync({%%ingestUrl%%},new System.Net.Http.StringContent(System.Text.Json.JsonSerializer.Serialize(new{s={%%sessionId%%},m}),System.Text.Encoding.UTF8,"application/json")).GetAwaiter().GetResult().StatusCode;
 stdoutOnline("Your message goes here");</pre>
                         <a href="#" class="copyCodeLink">Copy code snippet</a>
-                        <span class="badge badge-success copyCodeSuccess" style="display:none;">Copied!</span>
+                        <span class="badge badge-success copyCodeSuccess" hidden>Copied!</span>
                     </div>
                     <div class="tab-pane fade" id="pills-other" role="tabpanel" aria-labelledby="tab-other">
                         <pre class="codeToCopy">
-curl -X POST '{%%ingestUrl%%}' -H 'Content-Type: application/json' \
-  -d '{"s":"{%%sessionId%%}","m":"Your message goes here"}'</pre>
+curl -X POST --url {%%ingestUrl%%} -H 'Content-Type: application/json' \
+  -d {%%shellBody%%}</pre>
                         <a href="#" class="copyCodeLink">Copy code snippet</a>
-                        <span class="badge badge-success copyCodeSuccess" style="display:none;">Copied!</span>
+                        <span class="badge badge-success copyCodeSuccess" hidden>Copied!</span>
                     </div>
                 </div>
             </div>
@@ -223,12 +226,12 @@ curl -X POST '{%%ingestUrl%%}' -H 'Content-Type: application/json' \
     <div class="logItemContainer container-fluid removableItem originalItem toClone hide">
         <div class="card text-white bg-dark mb-3">
             <div class="logItemCardHeader card-header">
-                <div class="float-left timestampWrapper">
+                <div class="timestampWrapper">
                     <div class="pinAsteriskWrapper"><span class="pinAsterisk hide">*</span></div>
                     <span class="timestamp"></span>
                 </div>
-                <div class="float-right logItemCounter"></div>
-                <div class="float-right logItemLinks">
+                <div class="logItemCounter"></div>
+                <div class="logItemLinks">
                     <a href="#" class="logItemPinLink">Pin</a>
                     <a href="#" class="logItemHighlightLink">Highlight</a>
                     <a href="#" class="logItemCollapseLink">Collapse</a>
@@ -244,11 +247,11 @@ curl -X POST '{%%ingestUrl%%}' -H 'Content-Type: application/json' \
     <div class="freezeItem container-fluid removableItem toClone hide">
         <div class="card text-white bg-dark mb-3">
             <div class="logItemCardHeader card-header">
-                <div class="float-left timestampWrapper">
+                <div class="timestampWrapper">
                     <div class="pinAsteriskWrapper"></div>
                     <span class="timestamp"></span>
                 </div>
-                <div class="float-right freezeItemLinks hide">
+                <div class="freezeItemLinks hide">
                     <a href="#" class="logItemRemoveLink">Remove</a>
                 </div>
             </div>
@@ -260,11 +263,6 @@ curl -X POST '{%%ingestUrl%%}' -H 'Content-Type: application/json' \
 </div>
 
 <script src="/config.js"></script>
-<script src="https://code.jquery.com/jquery-3.4.1.min.js"
-        integrity="sha256-CSXorXvZcTkaix6Yvo6HppcZGetbYMGWSFlBw8HfCJo=" crossorigin="anonymous"></script>
-<script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.min.js"
-        integrity="sha384-JjSmVgyd0p3pXB1rRibZUAYoIIy6OrQ6VrjIEaFf/nJGzIxFDsf4x0xIM+B07jRM"
-        crossorigin="anonymous"></script>
 <script src="/scripts.js"></script>
 
 </body>
