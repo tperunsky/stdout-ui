@@ -18,7 +18,7 @@ docker run -d \
   -v "$SCRIPT_DIR/public:/usr/share/nginx/html" \
   -v "$SCRIPT_DIR/nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro" \
   -v "$SCRIPT_DIR/docker-entrypoint.d/40-generate-config.sh:/docker-entrypoint.d/40-generate-config.sh:ro" \
-  nginx:1.27-alpine
+  nginx:1.30.9-alpine
 
 printf 'stdout-ui running at http://localhost:%s\n' "$PORT"
 printf 'Container: %s\n' "$CONTAINER_NAME"

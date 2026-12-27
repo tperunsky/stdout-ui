@@ -1,3 +1,55 @@
+function formatLogMessage(data) {
+    let parsed;
+    try {
+        parsed = JSON.parse(data);
+    } catch {
+        return String(data);
+    }
+    return parsed !== null && typeof parsed === 'object' ? JSON.stringify(parsed, null, 2) : String(parsed);
+}
+
+function quoteJava(value) {
+    return '"' + value.replace(/[\x00-\x1f"\\]/g, function (character) {
+        let quoted = JSON.stringify(character);
+        return quoted.startsWith('"\\u') ? '\\' + character.charCodeAt(0).toString(8).padStart(3, '0') : quoted.slice(1, -1);
+    }) + '"';
+}
+
+function quoteShell(value) {
+    return "'" + value.replace(/'/g, "'\\''") + "'";
+}
+
+function renderSnippet(template, language, sessionId, ingestUrl) {
+    let quote = JSON.stringify;
+    let values = { sessionId, ingestUrl };
+
+    switch (language) {
+        case 'pills-php':
+            quote = value => '"' + value.replace(/[\x00-\x1f"\\$]/g, character =>
+                character < ' ' ? '\\x' + character.charCodeAt(0).toString(16).padStart(2, '0') : '\\' + character
+            ) + '"';
+            break;
+        case 'pills-ruby':
+            quote = value => JSON.stringify(value).replace(/#(?=[{@$])/g, '\\#');
+            break;
+        case 'pills-java':
+            quote = quoteJava;
+            values.javaBodyPrefix = JSON.stringify({ s: sessionId }).slice(0, -1) + ',"m":"';
+            break;
+        case 'pills-csharp':
+            quote = value => JSON.stringify(value).replace(/[\u0085\u2028\u2029]/g, character =>
+                '\\u' + character.charCodeAt(0).toString(16).padStart(4, '0')
+            );
+            break;
+        case 'pills-other':
+            quote = quoteShell;
+            values.shellBody = JSON.stringify({ s: sessionId, m: 'Your message goes here' });
+            break;
+    }
+
+    return template.replace(/{%%(\w+)%%}/g, (marker, key) => Object.hasOwn(values, key) ? quote(values[key]) : marker);
+}
+
 function StdoutOnline() {
     let parent = this;
     let sessionId = '';
@@ -59,36 +111,26 @@ function StdoutOnline() {
 
         let wss = new WebSocket(parent.getConfig().wsUrl);
         activeSocket = wss;
-        parent.connectionStatusPending();
+        parent.setConnectionPending(true);
         parent.attachWebSocketHandlers(wss);
     };
 
-    this.connectionStatusSuccess = function () {
-        $('.connectionSuccess').removeClass('hide');
-        $('.connectionPending').addClass('hide');
-    };
-
-    this.connectionStatusPending = function () {
-        $('.connectionSuccess').addClass('hide');
-        $('.connectionPending').removeClass('hide');
-    };
-
-    this.updateThemeColor = function () {
-        $('meta[name="theme-color"]').attr('content', parent.isDarkThemeEnabled() ? '#0b1219' : '#ffffff');
-    };
-
-    this.updateThemeToggleLabel = function () {
-        $('.themeToggleLink').text(parent.isDarkThemeEnabled() ? 'Light mode' : 'Dark mode');
+    this.setConnectionPending = function (pending) {
+        document.querySelector('.connectionSuccess').classList.toggle('hide', pending);
+        document.querySelector('.connectionPending').classList.toggle('hide', !pending);
     };
 
     this.isDarkThemeEnabled = function () {
-        return $('body').hasClass('darkMode');
+        return document.body.classList.contains('darkMode');
     };
 
     this.applyTheme = function (theme) {
-        $('body').toggleClass('darkMode', theme === 'dark');
-        parent.updateThemeToggleLabel();
-        parent.updateThemeColor();
+        let dark = theme === 'dark';
+        document.body.classList.toggle('darkMode', dark);
+        document.querySelectorAll('.themeToggleLink').forEach(link => {
+            link.textContent = dark ? 'Light mode' : 'Dark mode';
+        });
+        document.querySelector('meta[name="theme-color"]').content = dark ? '#0b1219' : '#ffffff';
     };
 
     this.toggleTheme = function () {
@@ -98,12 +140,13 @@ function StdoutOnline() {
     };
 
     this.setSessionIdInput = function (value, shouldFocusAndSelect) {
-        let normalizedValue = String(value || '').trim();
-        $('#sessionId').val(normalizedValue);
-        sessionId = normalizedValue;
+        sessionId = String(value || '').trim();
+        let input = document.getElementById('sessionId');
+        input.value = sessionId;
 
         if (shouldFocusAndSelect) {
-            $('#sessionId').trigger('focus').trigger('select');
+            input.focus();
+            input.select();
         }
     };
 
@@ -126,11 +169,26 @@ function StdoutOnline() {
     };
 
     this.truncateLog = function () {
-        let $logItems = $('div.logItemContainer.countableItem');
-        if ($logItems.length > maxLogItems) {
-
-            $logItems.last().remove();
+        let logItems = document.querySelectorAll('.logItemContainer.countableItem');
+        if (logItems.length > maxLogItems) {
+            logItems[logItems.length - 1].remove();
         }
+    };
+
+    this.insertLogEntry = function (selector) {
+        let template = document.querySelector(selector);
+        let entry = template.cloneNode(true);
+        entry.classList.remove('toClone', 'hide');
+        entry.classList.add('newLogEntry');
+        parent.setTimestamp(entry.querySelector('.timestamp'));
+        document.querySelector('.logItemContainer.toClone').after(entry);
+        return entry;
+    };
+
+    this.setTimestamp = function (element, prefix = '') {
+        let milliseconds = document.createElement('small');
+        milliseconds.textContent = '.' + parent.getCurrentMilliseconds();
+        element.replaceChildren(prefix + parent.getDateTimeStr(), milliseconds);
     };
 
     this.attachWebSocketHandlers = function (wss) {
@@ -142,48 +200,29 @@ function StdoutOnline() {
             console.log("Connection established! Registering session " + sessionId);
             wss.send(stdoutOnlineRegisterSessionPrefix + ' ' + sessionId);
             reconnectAttempts = 0;
-            parent.connectionStatusSuccess();
+            parent.setConnectionPending(false);
         };
 
         wss.onmessage = function (e) {
             if (itemCounter === 0) {
-                //hide code snippets when first message arrives
-                $('.codeSnippetsWrapper').addClass('hide');
+                document.querySelector('.codeSnippetsWrapper').classList.add('hide');
             }
             if (frozen) {
                 skippedItemCounter++;
-                $('.latestFreezeItem .freezeDiscardedMessages').text(skippedItemCounter);
+                document.querySelector('.latestFreezeItem .freezeDiscardedMessages').textContent = skippedItemCounter;
                 return;
             }
+
             itemCounter++;
-            let $logItemToClone = $('div.logItemContainer.toClone');
-            $logItemToClone
-                .clone()
-                .removeClass('toClone hide')
-                .addClass('countableItem')
-                .insertAfter($logItemToClone)
-                .attr('id', 'item-' + itemCounter)
-
-                .find('.logItem')
-                .text(JSON.parse(e.data))
-                .end()
-
-                .find('.timestamp')
-                .html(parent.getDateTimeStr() + '<small>.' + parent.getCurrentMilliseconds() + '</small>')
-                .end()
-
-                .find('.logItemCounter')
-                .html('<a href="#item-' + itemCounter + '">#' + itemCounter + '</a>')
-                .end()
-
-                .find('.logItemCardBody')
-                .addClass('newItemHighlightBg')
-                .end()
-
-                .hide()
-                .fadeIn(100)
-            ;
-
+            let entry = parent.insertLogEntry('.logItemContainer.toClone');
+            entry.id = 'item-' + itemCounter;
+            entry.classList.add('countableItem');
+            entry.querySelector('.logItem').textContent = formatLogMessage(e.data);
+            entry.querySelector('.logItemCardBody').classList.add('newItemHighlightBg');
+            let anchor = document.createElement('a');
+            anchor.href = '#' + entry.id;
+            anchor.textContent = '#' + itemCounter;
+            entry.querySelector('.logItemCounter').append(anchor);
             parent.truncateLog();
         };
 
@@ -191,13 +230,13 @@ function StdoutOnline() {
             if (activeSocket === wss) {
                 activeSocket = null;
             }
-            parent.connectionStatusPending();
+            parent.setConnectionPending(true);
             console.log('Socket is closed. Retrying connection...', e.reason);
             parent.scheduleReconnect();
         };
 
         wss.onerror = function () {
-            parent.connectionStatusPending();
+            parent.setConnectionPending(true);
             if (wss.readyState === WebSocket.OPEN || wss.readyState === WebSocket.CONNECTING) {
                 wss.close();
             }
@@ -230,83 +269,54 @@ function StdoutOnline() {
         return ms;
     };
 
-    this.pinItem = function ($pinLink) {
-        let $container = $pinLink.closest('.logItemContainer');
-        parent.togglePinnedItemContainer($container);
-        parent.clonePinnedItemContainer($container);
+    this.setPinned = function (entry, pinned) {
+        let link = entry.querySelector('.logItemPinLink');
+        link.classList.toggle('pinned', pinned);
+        link.textContent = pinned ? 'Unpin' : 'Pin';
+        entry.querySelector('.pinAsterisk').classList.toggle('hide', !pinned);
     };
 
-    this.unpinItem = function ($pinLink) {
-        $pinLink.removeClass('.pinned');
-        let $container = $pinLink.closest('.logItemContainer');
-        if ($container.hasClass('pinnedItemCopy')) {
-            let id = $container.attr('id').substring(pinnedPrefix.length);
-            $container.remove();
-            parent.togglePinnedItemContainer($('#' + id));
+    this.pinItem = function (entry) {
+        parent.setPinned(entry, true);
+
+        let copy = entry.cloneNode(true);
+        copy.id = pinnedPrefix + entry.id;
+        copy.classList.remove('originalItem', 'newLogEntry');
+        copy.classList.add('pinnedItemCopy');
+        copy.querySelector('.logItemCardBody').classList.remove('newItemHighlightBg');
+        copy.querySelectorAll('.logItemHighlightLink, .logItemRemoveLink').forEach(link => link.remove());
+        document.querySelector('.pinnedItems').append(copy);
+    };
+
+    this.unpinItem = function (entry) {
+        if (entry.classList.contains('pinnedItemCopy')) {
+            let original = document.getElementById(entry.id.slice(pinnedPrefix.length));
+            if (original) {
+                parent.setPinned(original, false);
+            }
+            entry.remove();
         } else {
-            parent.togglePinnedItemContainer($container);
-            $('#' + pinnedPrefix + $container.attr('id')).remove();
+            parent.setPinned(entry, false);
+            document.getElementById(pinnedPrefix + entry.id)?.remove();
         }
     };
 
-    this.togglePinnedItemContainer = function ($container) {
-        let $pinLink = $container.find('.logItemPinLink');
-        $pinLink.toggleClass('pinned');
-        $pinLink.text($pinLink.text() === 'Pin' ? 'Unpin' : 'Pin');
-        $container
-            .find('.pinAsterisk')
-            .toggleClass('hide')
-        ;
-    };
-
-    this.clonePinnedItemContainer = function ($container) {
-        $container
-            .clone()
-            .removeClass('originalItem')
-            .attr('id', pinnedPrefix + $container.attr('id'))
-            .addClass('pinnedItemCopy')
-            .find('.logItemCardBody ')
-            .removeClass('newItemHighlightBg')
-            .end()
-            .find('.logItemHighlightLink, .logItemRemoveLink')
-            .remove()
-            .end()
-            .appendTo('.pinnedItems')
-        ;
-    };
-
     this.addFreezeMarker = function () {
-        $('div.freezeItem.toClone')
-            .clone()
-            .removeClass('toClone hide')
-            .addClass('latestFreezeItem')
-            .insertAfter($('div.logItemContainer.toClone'))
-            .find('.timestamp')
-            .html(parent.getDateTimeStr() + '<small>.' + parent.getCurrentMilliseconds() + '</small>')
-            .end()
-            .hide()
-            .fadeIn(100)
-        ;
+        parent.insertLogEntry('.freezeItem.toClone').classList.add('latestFreezeItem');
     };
 
-    this.freezeUnfreezeLog = function ($freezeLink) {
-        $('body').toggleClass('frozen');
-        $freezeLink.text($freezeLink.text() === 'Freeze' ? 'Unfreeze' : 'Freeze');
+    this.freezeUnfreezeLog = function (link) {
         frozen = !frozen;
+        document.body.classList.toggle('frozen', frozen);
+        link.textContent = frozen ? 'Unfreeze' : 'Freeze';
         if (frozen) {
             parent.addFreezeMarker();
         } else {
-            $('.latestFreezeItem')
-                .removeClass('latestFreezeItem')
-                .find('.logItem .freezeText')
-                .addClass('strikeThroughText')
-                .end()
-                .find('.logItem .unfreezeText')
-                .html('Unfrozen at ' + parent.getDateTimeStr() + '<small>.' + parent.getCurrentMilliseconds() + '</small>')
-                .end()
-                .find('.freezeItemLinks')
-                .removeClass('hide')
-            ;
+            let marker = document.querySelector('.latestFreezeItem');
+            marker.classList.remove('latestFreezeItem');
+            marker.querySelector('.freezeText').classList.add('strikeThroughText');
+            parent.setTimestamp(marker.querySelector('.unfreezeText'), 'Unfrozen at ');
+            marker.querySelector('.freezeItemLinks').classList.remove('hide');
             skippedItemCounter = 0;
         }
     };
@@ -319,8 +329,8 @@ function StdoutOnline() {
         itemCounter = 0;
         skippedItemCounter = 0;
 
-        $('.pinnedItems').empty();
-        $('.theLog .removableItem').not('.toClone').remove();
+        document.querySelector('.pinnedItems').replaceChildren();
+        document.querySelectorAll('.theLog .removableItem:not(.toClone)').forEach(entry => entry.remove());
 
         if (frozen) {
             parent.addFreezeMarker();
@@ -351,7 +361,6 @@ function StdoutOnline() {
     };
 
     this.startLogging = function () {
-        sessionId = sessionId.trim();
         if (sessionId.length === 0) {
             alert('Session id cannot be empty');
             return;
@@ -359,156 +368,140 @@ function StdoutOnline() {
 
         let config = parent.getConfig();
 
-        $('div.welcome').addClass('hide');
-        $('div.theLog').removeClass('hide');
+        document.querySelector('.welcome').classList.add('hide');
+        document.querySelector('.theLog').classList.remove('hide');
 
-        $('.codeToCopy').each(function (i, codeSnippet) {
-            let $codeSnippet = $(codeSnippet);
-            let text = $codeSnippet.text()
-                .replace(/{%%sessionId%%}/g, sessionId)
-                .replace(/{%%ingestUrl%%}/g, config.ingestUrl);
-            $codeSnippet.text(text);
+        document.querySelectorAll('.codeToCopy').forEach(snippet => {
+            snippet.textContent = renderSnippet(snippet.textContent, snippet.closest('.tab-pane').id, sessionId, config.ingestUrl);
         });
 
-        $('.sessionIdBadge').text(sessionId);
-
+        document.querySelector('.sessionIdBadge').textContent = sessionId;
         localStorage.setItem(localStorageKey, sessionId);
-
         parent.connect();
     };
 
+    this.selectSnippetTab = function (selectedTab) {
+        let selectedPane = selectedTab.getAttribute('aria-controls');
+        document.querySelectorAll('#pills-tab [role="tab"]').forEach(tab => {
+            let selected = tab === selectedTab;
+            tab.classList.toggle('active', selected);
+            tab.setAttribute('aria-selected', String(selected));
+            tab.tabIndex = selected ? 0 : -1;
+        });
+        document.querySelectorAll('#pills-tabContent .tab-pane').forEach(pane => {
+            let selected = pane.id === selectedPane;
+            pane.classList.toggle('active', selected);
+            pane.classList.toggle('show', selected);
+        });
+    };
+
+    this.copySnippet = async function (link) {
+        let pane = link.closest('.tab-pane');
+        let badge = pane.querySelector('.copyCodeSuccess');
+        try {
+            await parent.copyTextToClipboard(pane.querySelector('.codeToCopy').textContent);
+            badge.getAnimations().forEach(animation => animation.cancel());
+            badge.hidden = false;
+            badge.animate([
+                { opacity: 0, offset: 0 },
+                { opacity: 1, offset: 50 / 1750 },
+                { opacity: 1, offset: 250 / 1750 },
+                { opacity: 0, offset: 1 }
+            ], 1750).onfinish = () => { badge.hidden = true; };
+        } catch (error) {
+            console.error('Unable to copy code snippet', error);
+            alert('Copy failed. Please copy the snippet manually.');
+        }
+    };
+
     this.attachEventListeners = function () {
-        //Copy last session id from local storage into the session input
-        $(document).on('click', '.lastSessionIdLink', function (e) {
-            parent.setSessionIdInput(localStorage.getItem(localStorageKey), true);
-            e.preventDefault();
-        });
+        const clickHandlers = {
+            '.lastSessionIdLink': () => parent.setSessionIdInput(localStorage.getItem(localStorageKey), true),
+            '#startLogging': () => {
+                sessionId = document.getElementById('sessionId').value.trim();
+                parent.startLogging();
+            },
+            '#pills-tab [role="tab"]': parent.selectSnippetTab,
+            '.copyCodeLink': parent.copySnippet,
+            '.logItemPinLink': link => {
+                let entry = link.closest('.logItemContainer');
+                if (link.classList.contains('pinned')) {
+                    parent.unpinItem(entry);
+                } else {
+                    parent.pinItem(entry);
+                }
+            },
+            '.logItemHighlightLink': link => {
+                let entry = link.closest('.logItemContainer');
+                let highlighted = entry.classList.toggle('highlightItem');
+                entry.querySelector('.logItemCardHeader').classList.toggle('highlightItem', highlighted);
+            },
+            '.logItemCollapseLink': link => {
+                let entry = link.closest('.logItemContainer');
+                let collapsed = entry.querySelector('.logItemCardBody').classList.toggle('collapsed');
+                entry.querySelector('.logItem').classList.toggle('collapsed', collapsed);
+                link.textContent = collapsed ? 'Uncollapse' : 'Collapse';
+            },
+            '.logItemRemoveLink': link => {
+                let entry = link.closest('.removableItem');
+                entry.animate([{ opacity: 1 }, { opacity: 0 }], 250).onfinish = () => entry.remove();
+            },
+            '.getCodeLink': () => document.querySelector('.codeSnippetsWrapper').classList.remove('hide'),
+            '.codeSnippetsCloseLink': () => document.querySelector('.codeSnippetsWrapper').classList.add('hide'),
+            '.freezeLogLink': parent.freezeUnfreezeLog,
+            '.clearLogLink': parent.clearAll,
+            '.themeToggleLink': parent.toggleTheme
+        };
 
-        //Hide homepage content and start logging
-        $(document).on('click', '#startLogging', function (e) {
-            sessionId = String($('#sessionId').val() || '').trim();
-            parent.startLogging();
-            e.preventDefault();
-        });
-
-        //Copy code snippet into clipboard
-        $(document).on('click', '.copyCodeLink', async function (e) {
-            e.preventDefault();
-
-            let $copyLink = $(this);
-            let $tabPane = $copyLink.closest('.tab-pane');
-            let $successBadge = $copyLink.siblings('span.copyCodeSuccess');
-
-            try {
-                await parent.copyTextToClipboard($copyLink.siblings('pre.codeToCopy').text());
-                $tabPane.find('span.copyCodeSuccess').hide();
-                $successBadge.stop(true, true).fadeIn(50).delay(200).fadeOut(1500);
-            } catch (error) {
-                console.error('Unable to copy code snippet', error);
-                alert('Copy failed. Please copy the snippet manually.');
+        document.addEventListener('click', event => {
+            for (let [selector, handler] of Object.entries(clickHandlers)) {
+                let control = event.target.closest(selector);
+                if (control) {
+                    event.preventDefault();
+                    handler(control);
+                    break;
+                }
             }
         });
 
-        //Pin log item
-        $(document).on('click', '.logItemPinLink:not(.pinned)', function (e) {
-            parent.pinItem($(this));
-            e.preventDefault();
-        });
+        document.getElementById('pills-tab').addEventListener('keydown', event => {
+            let tabs = Array.from(event.currentTarget.querySelectorAll('[role="tab"]'));
+            let index = tabs.indexOf(event.target);
+            if (index === -1) {
+                return;
+            }
 
-        //Unpin pinned log item
-        $(document).on('click', '.logItemPinLink.pinned', function (e) {
-            parent.unpinItem($(this));
-            e.preventDefault();
-        });
+            switch (event.key) {
+                case 'ArrowLeft': index = (index + tabs.length - 1) % tabs.length; break;
+                case 'ArrowRight': index = (index + 1) % tabs.length; break;
+                case 'Home': index = 0; break;
+                case 'End': index = tabs.length - 1; break;
+                case ' ': break;
+                default: return;
+            }
 
-        //Highlight log item
-        $(document).on('click', '.logItemHighlightLink', function (e) {
-            $(this)
-                .closest('.logItemContainer')
-                .toggleClass('highlightItem')
-                .find('.logItemCardHeader')
-                .toggleClass('highlightItem');
-            e.preventDefault();
-        });
-
-        //Collapse log item
-        $(document).on('click', '.logItemCollapseLink', function (e) {
-            let $this = $(this);
-            $this.text($this.text() === 'Collapse' ? 'Uncollapse' : 'Collapse');
-            $this
-                .closest('.logItemContainer')
-                .find('.logItem, .card-body')
-                .toggleClass('collapsed')
-            ;
-            e.preventDefault();
-        });
-
-        //Remove log item
-        $(document).on('click', '.logItemRemoveLink', function (e) {
-            $(this).closest('.removableItem').fadeOut(250, function () {
-                $(this).remove();
-            });
-            e.preventDefault();
-        });
-
-        //Show code snippets
-        $(document).on('click', '.getCodeLink', function (e) {
-            $('.codeSnippetsWrapper').removeClass('hide');
-            e.preventDefault();
-        });
-
-        //Hide code snippets
-        $(document).on('click', '.codeSnippetsCloseLink', function (e) {
-            $('.codeSnippetsWrapper').addClass('hide');
-            e.preventDefault();
-        });
-
-        //Freeze/unfreeze log
-        $(document).on('click', '.freezeLogLink', function (e) {
-            parent.freezeUnfreezeLog($(this));
-            e.preventDefault();
-        });
-
-        //Clear all log items
-        $(document).on('click', '.clearLogLink', function (e) {
-            parent.clearAll();
-            e.preventDefault();
-        });
-
-        //Toggle dark mode
-        $(document).on('click', '.themeToggleLink', function (e) {
-            e.preventDefault();
-            parent.toggleTheme();
+            event.preventDefault();
+            parent.selectSnippetTab(tabs[index]);
+            tabs[index].focus();
         });
     };
 
     this.displayLastSessionId = function () {
-        //If there's a session id stored in local storage, display link to use last session id below session input
-        if (localStorage.getItem(localStorageKey) !== null && localStorage.getItem(localStorageKey).length > 0) {
-            $('.lastSessionIdLink')
-                .removeClass('hide')
-                .find('.lastSessionId')
-                .text(localStorage.getItem(localStorageKey))
-            ;
+        let lastSessionId = localStorage.getItem(localStorageKey);
+        if (lastSessionId) {
+            let link = document.querySelector('.lastSessionIdLink');
+            link.querySelector('.lastSessionId').textContent = lastSessionId;
+            link.classList.remove('hide');
         }
-    };
-
-    this.generateSessionId = function () {
-        parent.setSessionIdInput(parent.createRandomSessionId(), false);
-    };
-
-    this.javascriptLoaded = function() {
-        $('.hideOnJs').addClass('hide');
     };
 
     this.init = function () {
         parent.applyTheme(localStorage.getItem(themeStorageKey) === 'dark' ? 'dark' : 'light');
-        parent.javascriptLoaded();
         parent.displayLastSessionId();
-        parent.generateSessionId();
+        parent.setSessionIdInput(parent.createRandomSessionId(), false);
         parent.attachEventListeners();
     };
 }
 
 let stdoutOnline = new StdoutOnline();
-$(stdoutOnline.init);
+stdoutOnline.init();

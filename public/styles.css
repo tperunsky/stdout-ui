@@ -141,6 +141,7 @@ a:hover {
 
 hr {
     border-top: 1px solid var(--line);
+    opacity: 1;
 }
 
 pre.card-text {
@@ -200,6 +201,7 @@ h4.headerFlex .brandWordmark {
 
 .card.cardDarkNarrow {
     width: min(100%, 66rem);
+    padding-inline: 0;
 }
 
 .sessionSetup.cardDarkNarrow {
@@ -481,6 +483,11 @@ body.darkMode.frozen .freezeLogLink {
     color: var(--nav-pill-active-text);
 }
 
+.nav-pills .nav-link:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
 .codeSnippetsWrapper .card-body {
     padding-top: 1rem;
 }
@@ -554,11 +561,6 @@ span.copyCodeSuccess {
     background: var(--surface-soft);
     border-bottom: 1px solid var(--line);
     padding: 0.5rem 0.75rem;
-}
-
-.logItemCardHeader .float-left,
-.logItemCardHeader .float-right {
-    float: none !important;
 }
 
 .timestampWrapper {
@@ -712,11 +714,20 @@ span.copyCodeSuccess {
     animation: newItemHighlight 15000ms linear 1;
 }
 
+@keyframes logEntryFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.newLogEntry {
+    animation: logEntryFadeIn 100ms ease;
+}
+
 .strikeThroughText {
     text-decoration: line-through;
 }
 
-.hideOnJs .jumbotron {
+.hideOnJs h4 {
     margin: 0;
     border-radius: 12px;
     padding: 1rem;
