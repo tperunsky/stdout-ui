@@ -47,7 +47,7 @@ function renderSnippet(template, language, sessionId, ingestUrl) {
             break;
     }
 
-    return template.replace(/{%%(\w+)%%}/g, (marker, key) => Object.hasOwn(values, key) ? quote(values[key]) : marker);
+    return template.replace(/{%%(\w+)%%}/g, (marker, key) => Object.prototype.hasOwnProperty.call(values, key) ? quote(values[key]) : marker);
 }
 
 function StdoutOnline() {
